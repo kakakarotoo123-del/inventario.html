@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Inventario de Componentes</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #eef2f3; padding: 20px; text-align: center; }
+        .form-registro { background: white; max-width: 500px; margin: auto; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        input { width: 90%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; }
+        .btn-guardar { background: #e67e22; color: white; border: none; padding: 12px; width: 95%; cursor: pointer; border-radius: 5px; font-weight: bold; }
+        
+        .grid-inventario { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; margin-top: 30px; }
+        .tarjeta-item { background: white; padding: 15px; border-radius: 10px; border-top: 5px solid #e67e22; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .img-qr { width: 150px; height: 150px; margin-top: 10px; border: 1px solid #eee; }
+        .btn-borrar { background: #ff4757; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="form-registro">
+        <h2>📥 Registrar en Inventario</h2>
+        <input type="text" id="inv-comp" placeholder="Nombre del Componente">
+        <input type="text" id="inv-val" placeholder="Valor (Ej: 10k, 50V)">
+        <input type="number" id="inv-cant" placeholder="Cantidad disponible">
+        <label style="display:block; margin-top:10px; font-size:14px;">Subir foto del QR generado:</label>
+        <input type="file" id="inv-foto" accept="image/*">
+        <button class="btn-guardar" onclick="guardarEnInventario()">AGREGAR AL INVENTARIO</button>
+    </div>
+
+    <hr style="margin: 40px 0;">
+
+    <h2>📋 Mis Componentes Guardados</h2>
+    <div id="lista-inventario" class="grid-inventario">
+        </div>
+
+    <script>
+        let miInventario = JSON.parse(localStorage.getItem('datos_inventario')) || [];
+
+        function guardarEnInventario() {
+            const comp = document.getElementById('inv-comp').value;
+            const val = document.getElementById('inv-val').value;
+            const cant = document.getElementById('inv-cant').value;
+            const archivo = document.getElementById('inv-foto').files[0];
+
+            if (!comp || !archivo) return alert("Escribe el nombre y sube la foto del QR");
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const nuevoItem = {
+                    nombre: comp,
+                    valor: val,
+                    cantidad: cant,
+                    qrImagen: e.target.result // Guarda la imagen en formato texto (Base64)
+                };
+
+                miInventario.push(nuevoItem);
+                localStorage.setItem('datos_inventario', JSON.stringify(miInventario));
+                mostrarInventario();
+                
+                // Limpiar formulario
+                document.getElementById('inv-comp').value = "";
+                document.getElementById('inv-val').value = "";
+                document.getElementById('inv-cant').value = "";
+            };
+            reader.readAsDataURL(archivo);
+        }
+
+        function mostrarInventario() {
+            const contenedor = document.getElementById('lista-inventario');
+            contenedor.innerHTML = "";
+
+            miInventario.forEach((item, index) => {
+                contenedor.innerHTML += `
+                    <div class="tarjeta-item">
+                        <h3>${item.nombre}</h3>
+                        <p><strong>Valor:</strong> ${item.valor}</p>
+                        <p><strong>Stock:</strong> ${item.cantidad} unidades</p>
+                        <img src="${item.qrImagen}" class="img-qr"><br>
+                        <button class="btn-borrar" onclick="borrarItem(${index})">Eliminar</button>
+                    </div>
+                `;
+            });
+        }
+
+        function borrarItem(index) {
+            if(confirm("¿Borrar este componente del inventario?")) {
+                miInventario.splice(index, 1);
+                localStorage.setItem('datos_inventario', JSON.stringify(miInventario));
+                mostrarInventario();
+            }
+        }
+
+        mostrarInventario();
+    </script>
+</body>
+</html>
